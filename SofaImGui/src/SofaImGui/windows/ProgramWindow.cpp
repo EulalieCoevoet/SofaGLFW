@@ -1356,13 +1356,6 @@ void ProgramWindow::showContextMenu()
 void ProgramWindow::restartProgram()
 {
     setTime(0);
-
-    for (const auto& track: m_program.getTracks())
-    {
-        const auto& modifiers = track->getModifiers();
-        for (const auto& modifier: modifiers)
-            modifier->reset();
-    }
 }
 
 void ProgramWindow::scaleDurations(const double& scale)
