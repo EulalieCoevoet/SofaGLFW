@@ -104,10 +104,11 @@ void ProgramWindow::internalShowWindow()
 {
     if (isEnabledByState())
     {
+        showContextMenu();
+      
         ProgramSizes().BlockHeaderHeight = ImGui::GetStyle().FramePadding.y + ImGui::GetFrameHeight();
-        ProgramSizes().TrackMaxHeight = ImGui::GetFrameHeightWithSpacing() * 3 + ProgramSizes().BlockHeaderHeight * 2;
-        ProgramSizes().TrackMinHeight = ProgramSizes().BlockHeaderHeight * 2;
-
+        ProgramSizes().TrackMaxHeight = ImGui::GetFrameHeightWithSpacing() * 4.;
+        ProgramSizes().TrackMinHeight = ImGui::GetFrameHeight() + ImGui::GetStyle().FramePadding.y * 2.;
         static bool firstTime = true;
         if (firstTime)
         {
@@ -206,9 +207,7 @@ void ProgramWindow::showProgramButtons()
         ImGui::BeginDisabled();
 
     if (ImGui::Button("Restart"))
-    {
-        setTime(0);
-    }
+        restartProgram();
     ImGui::SetItemTooltip("Restart the program");
 
     if (!isDrivingSimulation())
@@ -1142,11 +1141,18 @@ bool ProgramWindow::addAddActionMenu(models::Track::SPtr track, const int &track
 {
     if (m_kinematicsGUIDataManager->hasTCP() && ImGui::MenuItem(("Move##" + std::to_string(trackIndex)).c_str()))
     {
+        bool isFreeInRotation = true;
+        if (m_kinematicsGUIDataManager->hasInverseProblemSolverAndTCP())
+        {
+            auto tcp = m_kinematicsGUIDataManager->getTCPs()[0];
+            if (tcp->hasOneRotationNotFree())
+                isFreeInRotation = false;
+        }
         auto move = std::make_shared<models::actions::Move>(RigidCoord(),
                                                             m_kinematicsGUIDataManager->getTCPGUIData()->getTCPTargetPosition(),
                                                             models::actions::Action::DEFAULTDURATION,
                                                             m_kinematicsGUIDataManager,
-                                                            true,
+                                                            isFreeInRotation,
                                                             models::actions::Move::Type::LINE);
         move->insertInTrack(track, actionIndex);
         return true;
@@ -1260,6 +1266,129 @@ void ProgramWindow::addActionsContextMenu(const std::string& label, const int& a
         }
 
         ImGui::EndPopup();
+    }
+}
+
+void ProgramWindow::showContextMenu()
+{
+    static bool openDurationPopUp = false;
+    static bool openSpeedPopUp = false;
+
+    if (ImGui::BeginPopup("##ProgramContextMenu"))
+    {
+        if(ImGui::MenuItem("Scale durations..."))
+            openDurationPopUp = true;
+
+        if(ImGui::MenuItem("Set speeds..."))
+            openSpeedPopUp = true;
+
+        ImGui::EndPopup();
+    }
+
+    if (openDurationPopUp)
+    {
+        ImGui::OpenPopup("Scale durations");
+        openDurationPopUp = false;
+    }
+
+    if (openSpeedPopUp)
+    {
+        ImGui::OpenPopup("Set speeds");
+        openSpeedPopUp = false;
+    }
+
+    if (ImGui::IsWindowHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Right))
+    {
+        ImGui::OpenPopup("##ProgramContextMenu");
+    }
+
+    if (ImGui::BeginPopupModal("Scale durations", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+    {
+        ImGui::TextDisabled(ICON_FA_CIRCLE_INFO " Multiply the duration of each block of the program by the given scaling factor.");
+
+        ImGui::AlignTextToFramePadding();
+        ImGui::Text("Scaling factor");
+        ImGui::SameLine();
+
+        static double scale = 1.;
+        ImGui::InputDouble("##Scaling factor", &scale);
+
+        if (ImGui::Button("Apply"))
+        {
+            scaleDurations(scale);
+            ImGui::CloseCurrentPopup();
+        }
+
+        ImGui::SameLine();
+
+        if (ImGui::Button("Cancel"))
+            ImGui::CloseCurrentPopup();
+
+        ImGui::EndPopup();
+    }
+
+    if (ImGui::BeginPopupModal("Set speeds", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+    {
+        ImGui::TextDisabled(ICON_FA_CIRCLE_INFO " Set the speed of each move block of the program to the given value.");
+
+        ImGui::AlignTextToFramePadding();
+        ImGui::Text("Speed");
+        ImGui::SameLine();
+
+        static double speed = 1.;
+        ImGui::InputDouble("##Speed", &speed);
+
+        if (ImGui::Button("Apply"))
+        {
+            setSpeeds(speed);
+            ImGui::CloseCurrentPopup();
+        }
+
+        ImGui::SameLine();
+
+        if (ImGui::Button("Cancel"))
+            ImGui::CloseCurrentPopup();
+
+        ImGui::EndPopup();
+    }
+}
+
+void ProgramWindow::restartProgram()
+{
+    setTime(0);
+
+    for (const auto& track: m_program.getTracks())
+    {
+        const auto& modifiers = track->getModifiers();
+        for (const auto& modifier: modifiers)
+            modifier->reset();
+    }
+}
+
+void ProgramWindow::scaleDurations(const double& scale)
+{
+    for (const auto& track: m_program.getTracks())
+    {
+        const auto& actions = track->getActions();
+        for (const auto& action: actions)
+        {
+            double duration = action->getDuration() * scale;
+            action->setDuration(duration);
+        }
+    }
+}
+
+void ProgramWindow::setSpeeds(const double& speed)
+{
+    for (const auto& track: m_program.getTracks())
+    {
+        const auto& actions = track->getActions();
+        for (const auto& action: actions)
+        {
+            std::shared_ptr<models::actions::Move> move = std::dynamic_pointer_cast<models::actions::Move>(action);
+            if (move)
+                action->setSpeed(speed);
+        }
     }
 }
 

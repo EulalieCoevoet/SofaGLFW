@@ -120,10 +120,16 @@ class SOFAIMGUI_API ProgramWindow : public BaseWindow
     bool addAddActionMenu(models::Track::SPtr track, const int &trackIndex, const int &actionIndex);
     sofa::Index addTrackMenu(const std::string& menuLabel, const sofa::Index& trackIndex, models::Track::SPtr track);
     void addActionsContextMenu(const std::string &label, const int &actionIndex);
+    void showContextMenu();
 
     bool isDrivingSimulation() {return drivingWindow == DrivingWindow::PROGRAM;}
     const double& getTime();
     void setTime(const double &time);
+    void restartProgram();
+
+    void scaleDurations(const double& scale);
+    void setSpeeds(const double& speed);
+
 };
 
 } // namespace
