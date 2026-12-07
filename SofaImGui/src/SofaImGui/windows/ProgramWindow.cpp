@@ -73,7 +73,7 @@ void ProgramWindow::onBeginSimulationLoad()
 }
 
 void ProgramWindow::onEndSimulationLoad()
-{   
+{
     if (m_program.isEmpty())
     {
         m_program = models::Program(m_kinematicsGUIDataManager);
@@ -107,8 +107,8 @@ void ProgramWindow::internalShowWindow()
         showContextMenu();
 
         ProgramSizes().BlockHeaderHeight = ImGui::GetStyle().FramePadding.y + ImGui::GetFrameHeight();
-        ProgramSizes().TrackMaxHeight = ImGui::GetFrameHeightWithSpacing() * 4.;
-        ProgramSizes().TrackMinHeight = ImGui::GetFrameHeight() + ImGui::GetStyle().FramePadding.y * 2.;
+        ProgramSizes().TrackMaxHeight = ImGui::GetFrameHeight() * 3 + ImGui::GetStyle().FramePadding.y * 4 * 0.5 + ProgramSizes().BlockHeaderHeight * 2;
+        ProgramSizes().TrackMinHeight = ProgramSizes().BlockHeaderHeight * 2;
         static bool firstTime = true;
         if (firstTime)
         {

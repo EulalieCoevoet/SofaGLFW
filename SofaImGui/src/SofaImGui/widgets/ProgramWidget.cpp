@@ -119,7 +119,7 @@ void BlockHeader(const char* icon, char* label, bool& hasValuesChanged)
     ImGui::PopStyleColor();
 
     window->DC.CursorPosPrevLine.x = x;
-    window->DC.CursorPosPrevLine.y = y + ImGui::GetStyle().FramePadding.y * 0.5;
+    window->DC.CursorPosPrevLine.y = y;
 }
 
 void BeginBlockLine(const char* label)
