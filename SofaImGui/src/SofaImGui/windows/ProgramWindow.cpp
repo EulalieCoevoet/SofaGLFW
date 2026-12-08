@@ -56,7 +56,7 @@ ProgramWindow::ProgramWindow(const std::string& name,
     : BaseWindow(name)
 {
     m_enabledWorkbenches = Workbench::LIVE_CONTROL | Workbench::SIMULATION_MODE;
-    m_windowFlags = ImGuiWindowFlags_AlwaysAutoResize;
+    m_windowFlags = ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
     m_kinematicsGUIDataManager = kinematicsGUIDataManager;
 }
 
@@ -107,7 +107,7 @@ void ProgramWindow::internalShowWindow()
         showContextMenu();
 
         ProgramSizes().BlockHeaderHeight = ImGui::GetStyle().FramePadding.y + ImGui::GetFrameHeight();
-        ProgramSizes().TrackMaxHeight = ImGui::GetFrameHeight() * 3 + ImGui::GetStyle().FramePadding.y * 4 * 0.5 + ProgramSizes().BlockHeaderHeight * 2;
+        ProgramSizes().TrackMaxHeight = ImGui::GetFrameHeight() * 3 + ImGui::GetStyle().FramePadding.y * 5 * 0.5 + ProgramSizes().BlockHeaderHeight * 2;
         ProgramSizes().TrackMinHeight = ProgramSizes().BlockHeaderHeight * 2;
         static bool firstTime = true;
         if (firstTime)
@@ -146,7 +146,7 @@ void ProgramWindow::internalShowWindow()
             }
             ImGui::PopStyleVar();
 
-            ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(6, 6));
+            ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(ImGui::GetStyle().ItemSpacing.x*0.5, ImGui::GetStyle().ItemSpacing.y*0.5));
             int nbCollaspedTracks = showTracks();
             ImGui::PopStyleVar();
 
@@ -272,7 +272,7 @@ void ProgramWindow::showCursorMarker(const int& nbCollaspedTracks)
 
     ImVec2 p0Rect(grab_bb.Min.x + widthTri / 2., grab_bb.Min.y);
     ImVec2 p1Rect(p0Rect.x + thicknessRect,
-                  m_trackBeginPos.y + ProgramSizes().TrackHeight * m_program.getNbTracks() + ImGui::GetStyle().ItemSpacing.y * (m_program.getNbTracks() - 1)); // TODO: case multiple tracks
+                  m_trackBeginPos.y + ProgramSizes().TrackHeight * m_program.getNbTracks() + ImGui::GetStyle().ItemSpacing.y * 0.5 * (m_program.getNbTracks() - 1)); // TODO: case multiple tracks
 
     ImVec2 p0Tri(p0Rect.x + thicknessRect / 2.f, grab_bb.Max.y);
     ImVec2 p1Tri(p0Tri.x - widthTri / 2.f, p0Tri.y - widthTri);
