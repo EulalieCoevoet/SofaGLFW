@@ -64,7 +64,7 @@ jobs:
       - name: Install deps
         shell: bash
         run: |
-          cmake --version 
+          cmake --version       
           if [[ "$RUNNER_OS" == "Linux" ]]; then
             sudo apt-get update
             sudo apt-get -qq install xorg-dev libgtk-3-dev
@@ -84,6 +84,7 @@ jobs:
       - name: Build and install
         shell: bash
         run: |
+        
           if [[ "$RUNNER_OS" == "Windows" ]]; then
             cmd //c "${{ steps.sofa.outputs.vs_vsdevcmd }} \
               && cd /d $WORKSPACE_BUILD_PATH \
@@ -112,6 +113,7 @@ jobs:
             ccache -s
           fi
 
+          
       - name: Sanitize artifact name
         id: sanitize
         # This step removes special characters from the artifact name to ensure compatibility with upload-artifact
@@ -128,13 +130,14 @@ jobs:
         uses: actions/upload-artifact@v4.4.0
         with:
           name: ${{ steps.sanitize.outputs.artifact_name }}
-          path: ${{ env.WORKSPACE_INSTALL_PATH }}
+          path: |
+            ${{ env.WORKSPACE_INSTALL_PATH }}
 
-      - name: Install artifact
-        uses: actions/download-artifact@v4.1.7
-        with:
-          name: ${{ steps.sanitize.outputs.artifact_name }}
-          path: ${{ env.WORKSPACE_ARTIFACT_PATH }}
+      - name: Copy to artifact path
+        shell: bash
+        run: |
+          [ -d "${{ env.WORKSPACE_ARTIFACT_PATH }}" ] || mkdir -p "${{ env.WORKSPACE_ARTIFACT_PATH }}"
+          cp -r "${{ env.WORKSPACE_INSTALL_PATH }}"/. "${{ env.WORKSPACE_ARTIFACT_PATH }}"/
 
       - name: Set env vars for tests
         shell: bash
@@ -189,6 +192,27 @@ jobs:
         run: |
           cd $WORKSPACE_BUILD_PATH/SofaImGui/tests
           ./SofaImGui_test${{ steps.sofa.outputs.exe }}
+
+      - name: Generate` documentation
+        id: docs
+        if: ${{ contains(matrix.os, 'ubuntu') }}
+        uses: ./src/.github/actions/generate-docs
+        with:
+          source-path: ${{ env.WORKSPACE_SRC_PATH }}
+          build-path: ${{ env.WORKSPACE_BUILD_PATH }}
+          extra-pythonpath: "${{ env.WORKSPACE_INSTALL_PATH }}/lib/python3/site-packages:\
+            ${{ github.workspace }}/sofa/plugins/SofaPython3/lib/python3/site-packages:\
+            ${{ env.SoftRobots_ROOT }}/lib/python3/site-packages:\
+            ${{ env.SoftRobotsInverse_ROOT }}/lib/python3/site-packages"
+
+      - name: Upload documentation artifact
+        uses: actions/upload-artifact@v4.4.0
+        if: ${{ contains(matrix.os, 'ubuntu') }}
+        with:
+          name: sofaimgui-doc
+          path: |
+            ${{ steps.docs.outputs.markdown-path }}
+            ${{ steps.docs.outputs.stubs-path }}
 
   deploy-with-imgui:
     name: Deploy artifacts (with imgui)
@@ -245,3 +269,5 @@ jobs:
             artifacts/${{ env.PROJECT_NAME }}_*_with_imgui_*_Linux.zip
             artifacts/${{ env.PROJECT_NAME }}_*_with_imgui_*_Windows.zip
             artifacts/${{ env.PROJECT_NAME }}_*_with_imgui_*_macOS.zip
+            artifacts/sofaimgui-doc.zip
+            artifacts/sofaimgui-doc/doc_Sofa_ImGui.md

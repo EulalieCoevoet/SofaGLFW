@@ -20,24 +20,31 @@
 
 #pragma once
 
-namespace sofaimgui::python3::doc
+namespace sofaimgui::python3::doc::plottingwindow
 {
 static auto PlottingWindow = R"(
-        Usage:
+    The PlottingWindow is a window in the GUI that allows to plot data over simulation time.
+    This sub-module allows to set up the window.
 
+    Usage:
+    ```python
         import Sofa.ImGui
 
-        Sofa.ImGui.PlottingWindow.addData(description, data)
-         )";
+        # Add a data to the Plotting window of the GUI. It will be displayed in a subplot.
+        Sofa.ImGui.PlottingWindow.addData("MydataLabel", data)
 
-        static auto addData =
-            R"(
-                Add data to the Plotting window of the GUI
+        # Add a data in the subplot with index 1 of the Plotting window of the GUI.
+        Sofa.ImGui.PlottingWindow.addData("MydataLabel", data, subplotIndex=1)
+    ```
+)";
 
-                :param description: Description of the data that will be displayed on the GUI
-                :type description: string
-                :param data: Data to be displayed
-                :type data: BaseData*
-                :returns:  None.
-            )";
+static auto addData = R"(
+    Add data to the Plotting window of the GUI
+
+    Parameters:
+        label (str): The label for the data.
+        data (object): The data to be plotted. It can be a list, a numpy array, or any other iterable object. In case of a list, only the first element is plotted.
+        type (str, optional): The type of the data. It can be "double", "int", or "string". Default is "double".
+        subplotIndex (int, optional): The index of the subplot where the data will be plotted. Default is 0.
+)";
 }

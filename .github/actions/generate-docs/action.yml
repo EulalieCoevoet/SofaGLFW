@@ -1,0 +1,58 @@
+name: Generate Sofa.ImGui documentation
+description: Generate Python stubs and Markdown documentation for Sofa.ImGui
+
+inputs:
+  source-path:
+    description: Path to the SofaGLFW source checkout
+    required: true
+  build-path:
+    description: Path to the SofaGLFW build directory
+    required: true
+  extra-pythonpath:
+    description: Extra Python path to include when generating stubs. Seprated by a colon (:) on Linux/macOS or a semicolon (;) on Windows.
+    required: false
+
+outputs:
+  stubs-path:
+    description: Path to the generated Python stubs directory
+    value: ${{ steps.generate.outputs.stubs-path }}
+  markdown-path:
+    description: Path to the generated Markdown file
+    value: ${{ steps.generate.outputs.markdown-path }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.x"
+
+    - name: Install documentation tools
+      shell: bash
+      run: python -m pip install pydoc-markdown pybind11-stubgen
+
+    - name: Generate documentation
+      id: generate
+      shell: bash
+      env:
+        SOURCE_PATH: ${{ inputs.source-path }}
+        BUILD_PATH: ${{ inputs.build-path }}
+        EXTRA_PYTHONPATH: ${{ inputs.extra-pythonpath }}
+      run: |
+        extra_pythonpath="$BUILD_PATH/plugins/SofaPython3/lib/python3/site-packages"
+        if [ -n "$EXTRA_PYTHONPATH" ]; then
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            extra_pythonpath="$extra_pythonpath;$EXTRA_PYTHONPATH"
+          else
+            extra_pythonpath="$extra_pythonpath:$EXTRA_PYTHONPATH"
+          fi
+        fi
+        bash "$SOURCE_PATH/doc/scripts/generate_python_stubs.sh" Sofa.ImGui "$SOURCE_PATH/doc/stubs" \
+          --extra-pythonpath "$extra_pythonpath" \
+          --extra-import Sofa.SofaConstraintSolver \
+          --extra-import Sofa.SoftRobots
+        bash "$SOURCE_PATH/doc/scripts/generate_md_from_stubs.sh" "$SOURCE_PATH/doc/stubs/" Sofa.ImGui \
+          "$SOURCE_PATH/doc/" "$SOURCE_PATH/doc/scripts/pydoc-markdown-config.yml"
+        sed -i '1s/.*/# SOFA Robotics Python Bindings/' "$SOURCE_PATH/doc/doc_Sofa_ImGui.md"
+        echo "stubs-path=$SOURCE_PATH/doc/stubs" >> "$GITHUB_OUTPUT"
+        echo "markdown-path=$SOURCE_PATH/doc/doc_Sofa_ImGui.md" >> "$GITHUB_OUTPUT"
